@@ -144,7 +144,7 @@ def test_dateutil_arithmetic(scan):
 
 def test_tracing_does_not_change_ordinary_code(scan):
     r = scan(test_a="""
-        import copy, datetime as dt, enum, inspect, json, sys, time, warnings
+        import copy, datetime as dt, enum, inspect, json, os, pickle, sys, time, warnings
         from dataclasses import dataclass, field
         from datetime import datetime
         class A:
@@ -156,6 +156,10 @@ def test_tracing_does_not_change_ordinary_code(scan):
             at: datetime = field(default_factory=datetime.now)
             name: "str" = f"{1 + 1!r:>3}{{}}"
         class MyDate(dt.datetime): pass
+        class Cache:
+            timer = time.time
+            stamp = time.strftime
+            now = datetime.now
         def warn(): warnings.warn("x", DeprecationWarning, stacklevel=2)
         def test_all(recwarn):
             now = datetime.now()
@@ -171,6 +175,8 @@ def test_tracing_does_not_change_ordinary_code(scan):
             assert datetime.strptime("2020-02-03", "%Y-%m-%d") == datetime(2020, 2, 3)
             assert datetime.fromtimestamp(0, dt.timezone.utc).year == 1970
             assert (now - dt.timedelta(days=1)).date() < now.date() <= dt.date.today()
+            assert Cache().timer() > 1.7e9 and len(Cache().stamp("%Y")) == 4 and Cache().now() >= now
+            assert all(pickle.loads(pickle.dumps(f)) is f for f in (time.time, time.strftime, os.stat))
             warn()
             assert recwarn[0].filename == __file__
             assert time.localtime().tm_year == now.year and time.strftime("%Y") == str(now.year)

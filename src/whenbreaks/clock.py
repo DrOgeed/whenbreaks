@@ -32,7 +32,7 @@ _real = {
 _monotonic_ns = _time.monotonic_ns
 _datetime, _date = _dt.datetime, _dt.date
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname((lambda: 0).__code__.co_filename)  # spelled as it appears in stack frames
 STDLIB = os.path.dirname(os.path.abspath(os.__file__))
 INSTRUMENTED = set()
 
@@ -155,6 +155,29 @@ def _tracing(depth=2):
     recorder.read()
     recorder.leak("clock read in code that is not traced (%s)" % (top or name))
     return False
+
+
+class Builtin:
+    """Behaves like a C function: stored on a class, it does not become a method.
+
+    ``class Cache: timer = time.time`` is common, and so is pathlib keeping
+    ``os.stat`` that way on older Pythons.
+    """
+
+    def __init__(self, fn, original):
+        self._fn = fn
+        self.__name__ = self.__qualname__ = getattr(original, "__name__", fn.__name__)
+        self.__doc__ = getattr(original, "__doc__", None)
+        self.__module__ = "time" if original in _real.values() else "os"
+
+    def __call__(self, *a, **k):
+        return self._fn(*a, **k)
+
+    def __repr__(self):
+        return "<built-in function %s>" % self.__name__
+
+    def __reduce__(self):
+        return self.__name__  # pickled by name, like the original
 
 
 # ---------------------------------------------------------- replacements
@@ -299,6 +322,7 @@ def _table(cls):
 
 
 _saved = {}
+_public = {}
 
 
 def _patch(cls, name, value):
@@ -351,11 +375,15 @@ def _apply():
         _patch(_datetime, "fromtimestamp", _from["dt"])
         _patch(_datetime, "utcfromtimestamp", _from["utc"])
         _patch(_date, "fromtimestamp", _from["d"])
-    for n in ("time", "time_ns", "gmtime", "localtime", "strftime", "ctime", "asctime", "mktime"):
-        setattr(_time, n, globals()[n])
-    if _real["clock_gettime"]:
-        _time.clock_gettime = clock_gettime
-    os.stat, os.lstat = stat, lstat
+    if not _public:
+        for n, real in _real.items():
+            if real is not None:
+                _public[n] = Builtin(globals()[n], real)
+        _public["stat"], _public["lstat"] = Builtin(stat, _os_stat), Builtin(lstat, _os_lstat)
+    for n in _real:
+        if n in _public:
+            setattr(_time, n, _public[n])
+    os.stat, os.lstat = _public["stat"], _public["lstat"]
     state["installed"] = True
 
 
