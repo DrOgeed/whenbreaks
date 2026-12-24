@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "whenbreaks"
+dynamic = ["version"]
+description = "Runs your pytest suite and tells you the exact dates it will start failing."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "LicenseRef-PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE.md"]
+authors = [{ name = "Edwin Mwema Ogeto", email = "ogetoedwin3@gmail.com" }]
+keywords = ["testing", "pytest", "flaky tests", "dates", "time", "expiry", "ci"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Framework :: Pytest",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Testing",
+]
+dependencies = []
+
+[project.scripts]
+whenbreaks = "whenbreaks.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/DrOgeed/whenbreaks"
+
+[tool.hatch.version]
+path = "src/whenbreaks/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/whenbreaks"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

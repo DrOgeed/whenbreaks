@@ -1,0 +1,46 @@
+name: whenbreaks
+description: Tells you the exact dates your pytest suite will start failing
+branding: { icon: calendar, color: red }
+inputs:
+  args:
+    description: Extra arguments, exactly as on the command line (for example "tests --years 3")
+    default: ""
+  fail-within:
+    description: Fail the job if a test will break within this many days
+    default: "90"
+  python:
+    description: The Python that has your project and pytest installed
+    default: python
+  key:
+    description: API key for the hosted service (optional)
+    default: ""
+  url:
+    description: Address of the hosted service (optional)
+    default: ""
+outputs:
+  report:
+    description: Path of the JSON report
+    value: ${{ steps.scan.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - id: scan
+      shell: bash
+      env:
+        WB_ARGS: ${{ inputs.args }}
+        WB_WITHIN: ${{ inputs.fail-within }}
+        WB_PYTHON: ${{ inputs.python }}
+        WB_SOURCE: ${{ github.action_path }}
+        WHENBREAKS_KEY: ${{ inputs.key }}
+        WHENBREAKS_URL: ${{ inputs.url }}
+      run: |
+        "$WB_PYTHON" -m pip install --quiet --disable-pip-version-check "$WB_SOURCE"
+        echo "report=$RUNNER_TEMP/whenbreaks.json" >> "$GITHUB_OUTPUT"
+        set +e
+        # word splitting of WB_ARGS is intended; globbing is not
+        set -f
+        "$WB_PYTHON" -m whenbreaks --github --fail-within "$WB_WITHIN" --project "$GITHUB_REPOSITORY" \
+          --json "$RUNNER_TEMP/whenbreaks.json" --markdown "$RUNNER_TEMP/whenbreaks.md" $WB_ARGS
+        status=$?
+        [ -f "$RUNNER_TEMP/whenbreaks.md" ] && cat "$RUNNER_TEMP/whenbreaks.md" >> "$GITHUB_STEP_SUMMARY"
+        exit $status
