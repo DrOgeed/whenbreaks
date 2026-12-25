@@ -68,8 +68,8 @@ jobs:
   whenbreaks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
       - run: pip install -e . -r requirements-dev.txt
       - uses: DrOgeed/whenbreaks@main
