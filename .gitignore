@@ -8,3 +8,6 @@ build/
 *.db
 *.db-*
 .env
+node_modules/
+.wrangler/
+.dev.vars

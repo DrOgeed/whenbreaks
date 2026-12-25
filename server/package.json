@@ -1,0 +1,24 @@
+{
+  "name": "whenbreaks-server",
+  "version": "0.2.0",
+  "private": true,
+  "description": "The paid side of whenbreaks: takes scans, counts them, bills through Polar.",
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "test": "node --test --test-timeout=60000 test/server.test.mjs && tsc -p ."
+  },
+  "cloudflare": {
+    "bindings": {
+      "POLAR_TOKEN": { "description": "In Polar: Settings, Access Tokens, Create token. Tick read and write for benefits, checkout_links, events, license_keys, meters, organizations and products." },
+      "ADMIN_PASSWORD": { "description": "Make up a password of at least 12 characters. It opens your private page at /admin." },
+      "DB": { "description": "Stores scans and usage. Leave as it is." }
+    }
+  },
+  "devDependencies": {
+    "@polar-sh/sdk": "1.0.2",
+    "typescript": "5.9.3",
+    "wrangler": "4.177.0"
+  }
+}

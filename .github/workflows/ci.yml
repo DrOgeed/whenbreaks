@@ -19,3 +19,13 @@ jobs:
       - run: python -m pytest -q
       - run: python tests/truth.py 200 ${{ github.run_number }}
         env: { TZ: UTC }
+  server:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - run: npx wrangler deploy --dry-run

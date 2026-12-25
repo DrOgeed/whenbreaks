@@ -1,18 +1,19 @@
 # Commercial use
 
-The licence in this repository covers noncommercial use only. A company that wants to run whenbreaks, on its own machines or in its CI, needs a commercial licence.
+The [licence](LICENSE.md) in this repository covers noncommercial use only. A company that wants to run whenbreaks needs a subscription.
 
-Commercial use is billed by usage. The unit is one test that reads the clock, counted once per scan. Tests that never look at the date are free, and so is repeating a scan for the same CI run.
+Online sign-up opens soon. Until then, write to ogetoedwin3@gmail.com.
 
-To get a key, a price or an evaluation period, write to ogetoedwin3@gmail.com and say roughly how many tests you have and how often you would scan.
+## What a subscription gives you
 
-With a key, set two variables in CI and every scan is metered, kept, and added to a private calendar feed of upcoming failures:
+While your subscription or its free trial is active, your organisation may use whenbreaks for commercial purposes, on its own machines and in its CI, for its own software. It may change the code for that use. It may not resell whenbreaks, offer it to others as a service, or pass on its key.
 
-```yaml
-- uses: DrOgeed/whenbreaks@main
-  with:
-    key: ${{ secrets.WHENBREAKS_KEY }}
-    url: ${{ vars.WHENBREAKS_URL }}
-```
+The software is provided as is, without any warranty. The "No Liability" section of the [licence](LICENSE.md) applies to commercial use too. When the subscription ends, so does this permission. Reports you already have stay yours.
 
-What is sent: test names, dates, file and line, and the time comparison (for example `now < 2027-03-01`). Source lines and assertion messages are not sent.
+## How it is counted
+
+The unit is one test that reads the clock, once per scan. Tests that never look at the date are free, and so is repeating a scan for the same CI run.
+
+## What is sent
+
+Test names, dates, file and line, and the time comparison (for example `now < 2027-03-01`). Source lines and assertion messages stay on your machine.

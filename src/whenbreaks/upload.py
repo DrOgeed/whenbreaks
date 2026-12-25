@@ -13,6 +13,9 @@ import urllib.request
 import uuid
 
 
+MOST = 1000  # failures sent, soonest first
+
+
 def scan_id(project):
     """The same CI attempt always gets the same id, so a retry is free."""
     run = os.environ.get("GITHUB_RUN_ID") or os.environ.get("CI_PIPELINE_ID") or os.environ.get("BUILD_ID")
@@ -25,7 +28,7 @@ def scan_id(project):
 def payload(report, project):
     keep = ("starts", "pattern", "precision", "confirmed", "test")
     failures = [dict({k: f[k] for k in keep}, cause=f["cause"] and {"site": f["cause"]["site"], "text": f["cause"]["text"][:200]})
-                for f in report["failures"]]
+                for f in report["failures"][:MOST]]
     return {"scan_id": scan_id(project), "project": project, "scanned_at": report["scanned_at"], "window": report["window"],
             "read_clock": report["read_clock"], "proven": report["proven"], "sampled": report["sampled"], "failures": failures}
 

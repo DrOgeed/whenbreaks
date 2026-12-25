@@ -1,40 +1,45 @@
-# Running the paid service
+# The paid service
 
-One Python file, standard library only, one SQLite database.
+Customers pay through [Polar](https://polar.sh), which issues their key, renews or cancels it, handles sales tax and pays you out. This small program runs on Cloudflare's free plan. It checks keys, counts usage and reports it to Polar. Nobody has to hand out keys.
 
-## 1. Try it locally
+## Set it up (once)
 
-```console
-python server/whenbreaks_server.py add-customer "Test Ltd"     # prints an API key once
-python server/whenbreaks_server.py serve
-WHENBREAKS_KEY=wb_... WHENBREAKS_URL=http://127.0.0.1:8080 whenbreaks
-python server/whenbreaks_server.py usage
-```
+**1. Polar.** Create an account and an organisation at [sandbox.polar.sh](https://sandbox.polar.sh) to try everything with pretend money, or at [polar.sh](https://polar.sh) for real. Open Settings, Access Tokens, Create token. Choose *No expiration* and tick read and write for:
 
-## 2. Put it online
+`benefits` `checkout_links` `events` `license_keys` `meters` `organizations` `products`
 
-Any host that runs a container and keeps a disk: `docker build -f server/Dockerfile .`. Mount a volume at `/data`, put HTTPS in front, and set `WHENBREAKS_PUBLIC` to the public address. Back up `/data/whenbreaks.db`: it holds the usage you bill from.
+Copy the token. It is shown once.
 
-## 3. Get paid
+**2. Cloudflare.** Create a free account, then press
 
-[Polar](https://polar.sh) is the merchant of record: it charges the customer's card, handles sales tax and pays you out. Its [country list](https://polar.sh/docs/merchant-of-record/supported-countries) includes Kenya, through Stripe Connect Express. Start in its sandbox.
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/DrOgeed/whenbreaks/tree/main/server)
 
-1. Create a meter that matches the event name `clock_tests_scanned` and sums the metadata field `tests`.
-2. Create a monthly subscription product with a metered price on that meter. A Meter Credits benefit gives each customer a free allowance.
-3. Create an organisation access token with the `events:write` scope and set `POLAR_TOKEN`. For the sandbox also set `POLAR_API=https://sandbox-api.polar.sh`.
-4. For each customer, use the `cus_...` id from `add-customer` as their external ID in Polar.
+Paste the token as `POLAR_TOKEN` and make up an `ADMIN_PASSWORD` of at least 12 characters.
 
-The server sends usage every five minutes; `bill` sends it at once. Each scan goes out with its own `external_id`, which Polar uses to drop duplicates, so a repeated send is not charged twice.
+**3. Your price.** Open `/admin` on the address Cloudflare gives you. Leave the user name empty, enter the password, choose a price and press *Open the shop*. This creates the product, the meter, the key and the buy link in Polar.
 
-`suspend CUSTOMER_ID` stops a customer who does not pay; `resume` lets them back in.
+To go from the sandbox to real money, replace `POLAR_TOKEN` in Cloudflare (Settings, Variables and Secrets) with one from polar.sh, and save your price again.
 
-## API
+## From then on
 
 | | |
 |---|---|
-| `POST /v1/scans` | store and meter a scan |
+| Someone wants to buy | Send them your address. They pay, get their key and see how to install it. |
+| They lose or leak the key | They replace it themselves on their Polar purchases page. |
+| They cancel or stop paying | Polar ends the key, and uploads and the calendar stop. |
+| You want another price | Change it at `/admin`. Current customers keep theirs. |
+| You want to give someone free access | Make a 100% discount code in Polar. |
+| Polar is down | Known customers keep working for a week, and the usage is billed when it is back. |
+
+## For developers
+
+`npm install`, then `npm test`. The tests run the program in Cloudflare's own runtime against a strict stand-in for Polar, and check every request body against the types in Polar's SDK. `npm run dev` starts it locally; copy `.dev.vars.example` to `.dev.vars` first.
+
+| | |
+|---|---|
+| `POST /v1/scans` | store and count a scan |
 | `GET /v1/usage` | this month's total |
 | `GET /v1/upcoming` | failures ahead, over all projects |
 | `GET /calendar/<secret>.ics` | the same as a calendar feed |
 
-Send the key as `Authorization: Bearer wb_...`. The database stores only a hash of it.
+Send the key as `Authorization: Bearer <key>`. Only a hash of it is stored.

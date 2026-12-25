@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "whenbreaks",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  // Every hour: send usage that could not be sent when it came in.
+  "triggers": { "crons": ["23 * * * *"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "whenbreaks", "database_id": "00000000-0000-0000-0000-000000000000" }],
+  "observability": { "enabled": true }
+}
